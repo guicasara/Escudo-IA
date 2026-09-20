@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="escudoia-favicon-gradient" x1="10" y1="7" x2="54" y2="57" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#35d4c2"/>
+      <stop offset=".56" stop-color="#5baaf2"/>
+      <stop offset="1" stop-color="#887fe5"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#escudoia-favicon-gradient)"/>
+  <path d="M32 9.5 51 16.8v14.4c0 11.6-7.1 22-19 26.2-11.9-4.2-19-14.6-19-26.2V16.8l19-7.3Z" fill="#fff" fill-opacity=".2"/>
+  <path d="M32 15.5 44.6 20v10.1c0 8.1-5 15.4-12.6 18.8-7.6-3.4-12.6-10.7-12.6-18.8V20L32 15.5Z" fill="none" stroke="#fff" stroke-opacity=".92" stroke-width="2"/>
+  <path d="m24.2 32.4 5.2 5.2 10.6-11.2" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M48.2 14v6.1M45.15 17.05h6.1" fill="none" stroke="#fff" stroke-opacity=".78" stroke-width="1.7" stroke-linecap="round"/>
+</svg>

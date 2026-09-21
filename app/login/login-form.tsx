@@ -12,15 +12,30 @@ import { getSupabaseConfig } from "@/lib/supabase/config";
 
 type AuthMode = "login" | "signup" | "recovery";
 
-function friendlyAuthError(message: string) {
-  const value = message.toLocaleLowerCase("pt-BR");
-  if (value.includes("invalid login credentials")) return "E-mail ou senha incorretos.";
-  if (value.includes("email not confirmed")) return "Confirme seu e-mail antes de entrar.";
-  if (value.includes("user already registered")) return "Já existe uma conta com este e-mail.";
-  if (value.includes("password") && value.includes("least")) return "A senha precisa ter pelo menos 8 caracteres.";
-  if (value.includes("rate limit") || value.includes("too many")) return "Muitas tentativas seguidas. Aguarde alguns minutos.";
-  if (value.includes("network") || value.includes("fetch")) return "Não foi possível conectar. Verifique sua internet.";
-  return "Não foi possível concluir. Confira os dados e tente novamente.";
+type AuthErrorDetails = {
+  code?: string;
+  message?: string;
+  status?: number;
+};
+
+function friendlyAuthError(caught: unknown) {
+  const details = (caught && typeof caught === "object" ? caught : {}) as AuthErrorDetails;
+  const message = caught instanceof Error ? caught.message : details.message ?? "";
+  const value = `${details.code ?? ""} ${message}`.toLocaleLowerCase("pt-BR");
+
+  if (value.includes("invalid_credentials") || value.includes("invalid login credentials")) return "E-mail ou senha incorretos.";
+  if (value.includes("email_not_confirmed") || value.includes("email not confirmed")) return "Confirme seu e-mail antes de entrar.";
+  if (value.includes("user_already_exists") || value.includes("user already registered") || value.includes("already been registered")) return "Este e-mail já possui uma conta. Use a opção Entrar ou recupere sua senha.";
+  if (value.includes("weak_password") || (value.includes("password") && value.includes("least"))) return "A senha não atende aos requisitos de segurança. Use 8 ou mais caracteres, com letra e número.";
+  if (value.includes("email_address_invalid") || value.includes("unable to validate email") || value.includes("invalid format")) return "Digite um endereço de e-mail válido.";
+  if (value.includes("signup_disabled") || value.includes("signups not allowed")) return "Novos cadastros estão temporariamente desativados.";
+  if (value.includes("email_provider_disabled")) return "O cadastro por e-mail ainda não está habilitado.";
+  if (value.includes("captcha")) return "A verificação de segurança não pôde ser concluída. Atualize a página e tente novamente.";
+  if (value.includes("rate limit") || value.includes("too many") || value.includes("security purposes")) return "Muitas tentativas seguidas. Aguarde alguns minutos e tente novamente.";
+  if (value.includes("error sending confirmation email") || value.includes("confirmation email")) return "A conta não pôde ser confirmada porque o serviço de e-mail está indisponível. Tente novamente em alguns minutos.";
+  if (value.includes("redirect") && value.includes("not allowed")) return "O endereço de confirmação ainda não foi autorizado no sistema.";
+  if (value.includes("network") || value.includes("fetch")) return "Não foi possível conectar. Verifique sua internet e tente novamente.";
+  return message ? `Não foi possível concluir: ${message}` : "Não foi possível concluir. Confira os dados e tente novamente.";
 }
 
 function isStrongEnough(password: string) {
@@ -29,7 +44,7 @@ function isStrongEnough(password: string) {
 
 export function LoginForm({ nextPath, initialError = "" }: { nextPath: string; initialError?: string }) {
   const router = useRouter();
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [mode, setMode] = useState<AuthMode>("signup");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -78,9 +93,10 @@ export function LoginForm({ nextPath, initialError = "" }: { nextPath: string; i
     try {
       const supabase = createClient();
       const origin = window.location.origin;
+      const normalizedEmail = email.trim().toLocaleLowerCase("pt-BR");
 
       if (mode === "login") {
-        const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { error: signInError } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
         if (signInError) throw signInError;
         router.replace(nextPath);
         router.refresh();
@@ -89,14 +105,18 @@ export function LoginForm({ nextPath, initialError = "" }: { nextPath: string; i
 
       if (mode === "signup") {
         const { data, error: signUpError } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: normalizedEmail,
           password,
           options: {
             data: { display_name: name.trim() },
-            emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+            emailRedirectTo: `${origin}/auth/callback`,
           },
         });
         if (signUpError) throw signUpError;
+        if (data.user && data.user.identities?.length === 0) {
+          setError("Este e-mail já possui uma conta. Use a opção Entrar ou recupere sua senha.");
+          return;
+        }
         if (data.session) {
           router.replace(nextPath);
           router.refresh();
@@ -108,13 +128,13 @@ export function LoginForm({ nextPath, initialError = "" }: { nextPath: string; i
         return;
       }
 
-      const { error: recoveryError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      const { error: recoveryError } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
         redirectTo: `${origin}/auth/callback?next=/reset-password`,
       });
       if (recoveryError) throw recoveryError;
       setSuccess("Enviamos um link de recuperação. Verifique também a caixa de spam.");
     } catch (caught) {
-      setError(friendlyAuthError(caught instanceof Error ? caught.message : ""));
+      setError(friendlyAuthError(caught));
     } finally {
       setLoading(false);
     }

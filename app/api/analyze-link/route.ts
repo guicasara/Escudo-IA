@@ -1,6 +1,5 @@
 import { analyzeText, clampScore, riskFromScore, titleForRisk, urlEvidence, type Evidence } from "@/lib/risk-engine";
-
-export const runtime = "edge";
+import { createClient } from "@/lib/supabase/server";
 
 const MAX_BYTES = 700_000;
 const MAX_REDIRECTS = 4;
@@ -213,6 +212,11 @@ export async function POST(request: Request) {
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let validatedOriginal: URL | null = null;
   try {
+    const supabase = await createClient();
+    const { data: claimsData } = await supabase.auth.getClaims();
+    if (!claimsData?.claims) {
+      return Response.json({ error: "Entre na sua conta para analisar links." }, { status: 401 });
+    }
     const body = (await request.json()) as { url?: unknown };
     if (typeof body.url !== "string" || !body.url.trim()) {
       return Response.json({ error: "Informe um link para analisar." }, { status: 400 });

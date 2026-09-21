@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -7,7 +7,6 @@ export const metadata: Metadata = {
     "Analise mensagens, links e arquivos, entenda os sinais de risco e fortaleça sua proteção digital.",
   applicationName: "EscudoIA",
   manifest: "/manifest.webmanifest",
-  themeColor: "#ffffff",
   appleWebApp: {
     capable: true,
     title: "EscudoIA",
@@ -22,6 +21,10 @@ export const metadata: Metadata = {
     shortcut: "/favicon.svg",
     apple: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({

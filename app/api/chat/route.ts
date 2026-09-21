@@ -1,6 +1,5 @@
 import { analyzeText, verdictForRisk, type AnalysisResult } from "@/lib/risk-engine";
-
-export const runtime = "edge";
+import { createClient } from "@/lib/supabase/server";
 
 type ChatRequest = {
   message?: unknown;
@@ -101,6 +100,11 @@ function buildReply(message: string) {
 
 export async function POST(request: Request) {
   try {
+    const supabase = await createClient();
+    const { data: claimsData } = await supabase.auth.getClaims();
+    if (!claimsData?.claims) {
+      return Response.json({ error: "Entre na sua conta para usar o assistente." }, { status: 401 });
+    }
     const body = (await request.json()) as ChatRequest;
     if (typeof body.message !== "string" || body.message.trim().length === 0) {
       return Response.json({ error: "Digite uma pergunta ou mensagem para analisar." }, { status: 400 });

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -24,7 +23,6 @@ import {
   Image as ImageIcon,
   Link2,
   Loader2,
-  LogOut,
   LockKeyhole,
   Mail,
   MessageCircle,
@@ -62,7 +60,6 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { inspectAiTextLocally, inspectMetadataSignatures } from "@/lib/content-authenticity";
 import { analyzeText, urlEvidence, verdictForRisk, type AnalysisResult, type Evidence, type RiskLevel } from "@/lib/risk-engine";
-import { createClient } from "@/lib/supabase/client";
 
 export type EscudoIAUser = {
   id: string;
@@ -115,6 +112,7 @@ const SCORE_KEY = "escudoia-security-score-v1";
 const ASSESSMENT_KEY = "escudoia-security-assessment-v2";
 const CHAT_KEY = "escudoia-chat-v1";
 const STORAGE_MIGRATION_KEY = "escudoia-user-storage-migrated-v1";
+const PROFILE_NAME_KEY = "escudoia-profile-name-v1";
 const DEFAULT_SCORE = 63;
 
 let activeStorageScope = "guest";
@@ -1527,7 +1525,7 @@ function HomeView({ onAnalyze, onReviewSecurity, score, historyItems, userName }
 
   return (
     <div className="space-y-5">
-      <section className="flex items-start justify-between gap-3"><div><p className="text-sm text-muted-foreground">Olá, {userName.split(/\s+/)[0] || "usuário"} 👋</p><h1 className="mt-1 text-[22px] font-black leading-7 tracking-tight">Vamos manter você protegido</h1></div><span className="account-chip"><span />Conta ativa</span></section>
+      <section className="flex items-start justify-between gap-3"><div><p className="text-sm text-muted-foreground">Olá, {userName.split(/\s+/)[0] || "usuário"} 👋</p><h1 className="mt-1 text-[22px] font-black leading-7 tracking-tight">Vamos manter você protegido</h1></div><span className="account-chip"><span />Modo demonstração</span></section>
       <section className="care-card"><div className="care-card-gradient" /><div className="care-card-content"><div className="min-w-0"><p className="section-eyebrow">Seu autocuidado digital</p><h2 className="mt-8 text-[25px] font-black leading-8">Você se cuida em <span className="text-teal-500">{score}%</span></h2></div><div className="care-ring" style={{ "--care-score": `${score}%` } as CSSProperties} aria-label={`${score} por cento de autocuidado`}><div><strong>{score}%</strong><span>de cuidado</span></div></div><p className="col-span-full mt-1 text-sm leading-6 text-muted-foreground">O índice considera sua avaliação mais recente e muda assim que você conclui um novo teste.</p></div></section>
       <LowProtectionAlert score={score} onReview={onReviewSecurity} />
       <section className="clean-card p-5 sm:p-6"><div className="flex items-center justify-between gap-3"><h2 className="font-extrabold">O que você deve melhorar</h2><span className="soft-chip">{scoreLabel}</span></div><ul className="mt-4 space-y-3 text-sm text-muted-foreground"><li className="flex gap-2.5"><ChevronRight className="h-4 w-4 shrink-0 text-teal-400" /><span>Confirmar todo pedido de Pix por outro canal.</span></li><li className="flex gap-2.5"><ChevronRight className="h-4 w-4 shrink-0 text-teal-400" /><span>Treinar a identificação de vozes e vídeos criados por IA.</span></li><li className="flex gap-2.5"><ChevronRight className="h-4 w-4 shrink-0 text-teal-400" /><span>Ativar alertas para movimentações e acessos importantes.</span></li></ul></section>
@@ -1692,8 +1690,6 @@ function ProfileView({
   onScoreChange,
   user,
   onUpdateName,
-  onSignOut,
-  signingOut,
 }: {
   themeMode: ThemeMode;
   onTheme: (next: ThemeMode) => void;
@@ -1704,8 +1700,6 @@ function ProfileView({
   onScoreChange: (score: number) => void;
   user: EscudoIAUser;
   onUpdateName: (name: string) => Promise<void>;
-  onSignOut: () => Promise<void>;
-  signingOut: boolean;
 }) {
   const [showAssessment, setShowAssessment] = useState(false);
   const [assessmentVersion, setAssessmentVersion] = useState(0);
@@ -1751,7 +1745,7 @@ function ProfileView({
   };
 
   return <div className="space-y-5">
-    <section><p className="section-eyebrow">Minha conta</p><h1 className="mt-2 text-[22px] font-black leading-7">Perfil e segurança</h1></section>
+    <section><p className="section-eyebrow">Modo demonstração</p><h1 className="mt-2 text-[22px] font-black leading-7">Perfil e preferências</h1></section>
     <section className="profile-card">
       <div className="profile-card-gradient" />
       <div className="flex items-center gap-4 p-5 sm:p-6">
@@ -1760,10 +1754,10 @@ function ProfileView({
           {editing
             ? <Input value={name} onChange={(event) => setName(event.target.value)} className="h-10 rounded-xl bg-background" maxLength={80} autoFocus />
             : <h2 className="truncate text-lg font-black">{user.displayName}</h2>}
-          <p className="mt-1 text-sm text-muted-foreground" title={user.email}>{maskedEmail(user.email)}</p>
-          <span className={`mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${user.emailConfirmed ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200" : "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-200"}`}>
-            {user.emailConfirmed ? <CheckCircle2 className="h-3 w-3" /> : <Mail className="h-3 w-3" />}
-            {user.emailConfirmed ? "E-mail confirmado" : "Confirme seu e-mail"}
+          <p className="mt-1 text-sm text-muted-foreground">Seus dados ficam somente neste navegador.</p>
+          <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-700 dark:bg-sky-950/50 dark:text-sky-200">
+            <Monitor className="h-3 w-3" />
+            Versão demonstrativa
           </span>
         </div>
         <button
@@ -1783,8 +1777,8 @@ function ProfileView({
     <LowProtectionAlert score={score} onReview={startAssessment} />
     <section className="priority-card"><div className="flex items-center justify-between"><h2 className="font-extrabold">Prioridades de melhoria</h2><span className="text-xs text-muted-foreground">Plano pessoal</span></div><ul className="mt-4 space-y-3 text-sm text-muted-foreground"><li className="flex gap-2.5"><ChevronRight className="h-4 w-4 text-sky-400" /><span>Confirmar pedidos de dinheiro por um canal conhecido.</span></li><li className="flex gap-2.5"><ChevronRight className="h-4 w-4 text-sky-400" /><span>Verificar links e remetentes antes de abrir.</span></li><li className="flex gap-2.5"><ChevronRight className="h-4 w-4 text-sky-400" /><span>Usar confirmação em duas etapas e alertas bancários.</span></li></ul><Button type="button" variant="outline" className="mt-5 h-10 w-full rounded-2xl bg-transparent" onClick={startAssessment}><RotateCcw className="h-4 w-4" />Refazer avaliação de segurança</Button>{showAssessment && <SecurityAssessment key={assessmentVersion} currentScore={score} onComplete={completeAssessment} onClose={() => setShowAssessment(false)} />}</section>
     <AnalysisDataTable items={historyItems} onDelete={onDeleteHistory} onClear={onClearHistory} />
-    <section className="clean-card p-5 sm:p-6"><h2 className="font-extrabold">Preferências da conta</h2><PreferenceRow title="Alertas de segurança" description="Receber avisos e novas orientações"><Switch checked={alerts} onCheckedChange={setAlerts} /></PreferenceRow><PreferenceRow title="Análise no aparelho" description="Priorizar privacidade quando disponível"><Switch checked={onDevice} onCheckedChange={setOnDevice} /></PreferenceRow><div className="appearance-preference"><div><p className="text-sm font-semibold">Aparência</p><p className="mt-0.5 text-xs text-muted-foreground">Escolha o modo do aplicativo</p></div><div className="appearance-segmented" role="group" aria-label="Aparência do aplicativo"><button type="button" className={themeMode === "light" ? "is-active" : ""} aria-pressed={themeMode === "light"} onClick={() => onTheme("light")}><Sun className="h-4 w-4" />Claro</button><button type="button" className={themeMode === "dark" ? "is-active" : ""} aria-pressed={themeMode === "dark"} onClick={() => onTheme("dark")}><Moon className="h-4 w-4" />Escuro</button><button type="button" className={themeMode === "auto" ? "is-active" : ""} aria-pressed={themeMode === "auto"} onClick={() => onTheme("auto")}><Monitor className="h-4 w-4" />Auto</button></div></div><PreferenceRow title="Sessão protegida" description="Autenticação gerenciada pelo Supabase"><span className="verified-chip"><ShieldCheck className="h-3 w-3" />Ativa</span></PreferenceRow></section>
-    <div className="space-y-3"><Button type="button" variant="outline" className="h-11 w-full rounded-2xl bg-transparent" onClick={() => setEditing(true)}>Editar nome da conta</Button><Button type="button" variant="outline" className="h-11 w-full rounded-2xl bg-transparent" onClick={() => alert("Seu histórico, sua pontuação e suas conversas ficam separados por conta neste navegador. A sessão é protegida pelo Supabase.")}>Privacidade e segurança</Button><Button type="button" variant="ghost" className="h-11 w-full rounded-2xl text-rose-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/20" onClick={() => void onSignOut()} disabled={signingOut}>{signingOut ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}{signingOut ? "Saindo..." : "Sair da conta"}</Button></div>
+    <section className="clean-card p-5 sm:p-6"><h2 className="font-extrabold">Preferências do aplicativo</h2><PreferenceRow title="Alertas de segurança" description="Receber avisos e novas orientações"><Switch checked={alerts} onCheckedChange={setAlerts} /></PreferenceRow><PreferenceRow title="Análise no aparelho" description="Priorizar privacidade quando disponível"><Switch checked={onDevice} onCheckedChange={setOnDevice} /></PreferenceRow><div className="appearance-preference"><div><p className="text-sm font-semibold">Aparência</p><p className="mt-0.5 text-xs text-muted-foreground">Escolha o modo do aplicativo</p></div><div className="appearance-segmented" role="group" aria-label="Aparência do aplicativo"><button type="button" className={themeMode === "light" ? "is-active" : ""} aria-pressed={themeMode === "light"} onClick={() => onTheme("light")}><Sun className="h-4 w-4" />Claro</button><button type="button" className={themeMode === "dark" ? "is-active" : ""} aria-pressed={themeMode === "dark"} onClick={() => onTheme("dark")}><Moon className="h-4 w-4" />Escuro</button><button type="button" className={themeMode === "auto" ? "is-active" : ""} aria-pressed={themeMode === "auto"} onClick={() => onTheme("auto")}><Monitor className="h-4 w-4" />Auto</button></div></div><PreferenceRow title="Armazenamento local" description="Histórico e preferências ficam neste navegador"><span className="verified-chip"><ShieldCheck className="h-3 w-3" />Ativo</span></PreferenceRow></section>
+    <div className="space-y-3"><Button type="button" variant="outline" className="h-11 w-full rounded-2xl bg-transparent" onClick={() => setEditing(true)}>Editar nome</Button><Button type="button" variant="outline" className="h-11 w-full rounded-2xl bg-transparent" onClick={() => alert("Esta é uma versão demonstrativa. Seu histórico, sua pontuação, seu nome e suas conversas ficam somente neste navegador e podem ser apagados a qualquer momento.")}>Privacidade da demonstração</Button></div>
   </div>;
 }
 
@@ -1857,7 +1851,6 @@ function ChatView({ onBack }: { onBack: () => void }) {
 }
 
 export default function EscudoIAApp({ user }: { user: EscudoIAUser }) {
-  const router = useRouter();
   setActiveStorageScope(user.id);
   const [view, setView] = useState<View>("inicio");
   const [lastMainView, setLastMainView] = useState<MainView>("inicio");
@@ -1868,7 +1861,6 @@ export default function EscudoIAApp({ user }: { user: EscudoIAUser }) {
   const [securityScore, setSecurityScore] = useState(DEFAULT_SCORE);
   const [notice, setNotice] = useState("");
   const [account, setAccount] = useState(user);
-  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     const refresh = () => setHistoryItems(readHistory());
@@ -1876,6 +1868,8 @@ export default function EscudoIAApp({ user }: { user: EscudoIAUser }) {
     const resolveTheme = (mode: ThemeMode) => mode === "auto" ? media.matches : mode === "dark";
     const timer = window.setTimeout(() => {
       migrateLegacyStorage();
+      const savedName = localStorage.getItem(scopedStorageKey(PROFILE_NAME_KEY));
+      if (savedName) setAccount((current) => ({ ...current, displayName: savedName }));
       const stored = localStorage.getItem(THEME_KEY);
       const mode: ThemeMode = stored === "dark" || stored === "auto" ? stored : "light";
       const useDark = resolveTheme(mode);
@@ -1919,7 +1913,7 @@ export default function EscudoIAApp({ user }: { user: EscudoIAUser }) {
   };
   const navigate = (next: MainView) => { setView(next); setLastMainView(next); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const openAnalyze = (kind: AnalysisKind) => { setAnalysisKind(kind); navigate("analisar"); };
-  const clearHistory = () => { if (!window.confirm("Deseja apagar somente o histórico desta conta neste navegador?")) return; localStorage.removeItem(scopedStorageKey(HISTORY_KEY)); setHistoryItems([]); };
+  const clearHistory = () => { if (!window.confirm("Deseja apagar o histórico desta demonstração neste navegador?")) return; localStorage.removeItem(scopedStorageKey(HISTORY_KEY)); setHistoryItems([]); };
   const deleteHistory = (id: string) => {
     if (!window.confirm("Deseja excluir esta análise da tabela?")) return;
     const next = readHistory().filter((item) => item.id !== id);
@@ -1934,25 +1928,9 @@ export default function EscudoIAApp({ user }: { user: EscudoIAUser }) {
   };
   const updateDisplayName = async (nextName: string) => {
     const trimmed = nextName.trim();
-    const supabase = createClient();
-    const { data, error } = await supabase.auth.updateUser({ data: { display_name: trimmed } });
-    if (error) throw new Error("Não foi possível atualizar o nome. Tente novamente.");
-    const savedName = String(data.user.user_metadata?.display_name ?? trimmed);
-    setAccount((current) => ({ ...current, displayName: savedName }));
-    setNotice("Nome atualizado com segurança.");
-  };
-  const signOut = async () => {
-    setSigningOut(true);
-    try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signOut({ scope: "local" });
-      if (error) throw error;
-      router.replace("/login");
-      router.refresh();
-    } catch {
-      setNotice("Não foi possível sair agora. Tente novamente.");
-      setSigningOut(false);
-    }
+    localStorage.setItem(scopedStorageKey(PROFILE_NAME_KEY), trimmed);
+    setAccount((current) => ({ ...current, displayName: trimmed }));
+    setNotice("Nome salvo neste navegador.");
   };
 
   const renderContent = () => {
@@ -1961,7 +1939,7 @@ export default function EscudoIAApp({ user }: { user: EscudoIAUser }) {
     // O modo (Golpes/IA) pertence à própria aba e precisa permanecer selecionado.
     if (view === "analisar") return <Analyzer initialKind={analysisKind} onKindChange={setAnalysisKind} />;
     if (view === "prevencao") return <PreventionView />;
-    if (view === "perfil") return <ProfileView themeMode={themeMode} onTheme={setTheme} historyItems={historyItems} onClearHistory={clearHistory} onDeleteHistory={deleteHistory} score={securityScore} onScoreChange={updateSecurityScore} user={account} onUpdateName={updateDisplayName} onSignOut={signOut} signingOut={signingOut} />;
+    if (view === "perfil") return <ProfileView themeMode={themeMode} onTheme={setTheme} historyItems={historyItems} onClearHistory={clearHistory} onDeleteHistory={deleteHistory} score={securityScore} onScoreChange={updateSecurityScore} user={account} onUpdateName={updateDisplayName} />;
     return <ChatView onBack={() => navigate(lastMainView)} />;
   };
 

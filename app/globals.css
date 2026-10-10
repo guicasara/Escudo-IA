@@ -116,8 +116,20 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+button:not(:disabled) {
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
 button:not(:disabled):active {
-  transform: scale(.97);
+  transform: translateY(1px) scale(.97);
+  filter: brightness(.97);
+  transition-duration: 60ms !important;
 }
 
 ::selection {
@@ -1406,6 +1418,160 @@ button:not(:disabled):active {
 
 @media (min-width: 761px) {
   .app-shell { border-right: 1px solid var(--border); border-left: 1px solid var(--border); }
+}
+
+
+/* Interactive controls v1 */
+.header-icon,
+.round-action,
+.avatar-button,
+.chat-fab,
+.bottom-navigation-item,
+.chat-suggestions button,
+.table-actions button,
+.appearance-segmented button,
+.context-chip,
+.prevention-card,
+.prevention-trigger {
+  transition:
+    transform 180ms cubic-bezier(.2, .8, .2, 1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.header-icon svg,
+.round-action svg,
+.avatar-button svg,
+.chat-fab svg,
+.bottom-navigation-item svg,
+.chat-suggestions button svg,
+.table-actions button svg,
+.appearance-segmented button svg,
+.context-chip svg,
+.prevention-trigger > svg {
+  transition: transform 180ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.analysis-mode-switch button.is-active,
+.kind-tabs button.is-active,
+.install-platform-tabs button.is-active,
+.appearance-segmented button.is-active {
+  animation: control-selected 240ms cubic-bezier(.2, .9, .25, 1);
+}
+
+.bottom-navigation-item.is-active svg {
+  animation: navigation-pop 280ms cubic-bezier(.2, .9, .25, 1);
+}
+
+.gradient-button,
+.install-now-button,
+.low-protection-button {
+  background-size: 180% 180% !important;
+  transition:
+    transform 180ms cubic-bezier(.2, .8, .2, 1),
+    background-position 320ms ease,
+    box-shadow 180ms ease,
+    filter 180ms ease !important;
+}
+
+.gradient-button:not(:disabled):active,
+.analysis-primary-button:not(:disabled):active,
+.install-now-button:not(:disabled):active,
+.low-protection-button:not(:disabled):active {
+  box-shadow: 0 3px 8px rgb(39 177 169 / 18%) !important;
+}
+
+.prevention-card[data-state="open"] {
+  border-color: color-mix(in srgb, #49cdb5 48%, var(--border)) !important;
+  box-shadow: 0 10px 24px rgb(33 105 93 / 9%);
+}
+
+.prevention-card[data-state="open"] .prevention-icon {
+  transform: scale(1.06) rotate(-3deg);
+}
+
+.prevention-trigger[data-state="open"] > svg {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) {
+  .header-icon:hover,
+  .round-action:hover,
+  .avatar-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 16px rgb(21 67 60 / 10%);
+  }
+
+  .header-icon:hover svg,
+  .round-action:hover svg {
+    transform: scale(1.08);
+  }
+
+  .avatar-button:hover {
+    filter: saturate(1.12) brightness(1.04);
+  }
+
+  .chat-fab:hover {
+    transform: translateY(-3px) scale(1.04);
+    box-shadow: 0 14px 30px rgb(49 162 161 / 28%);
+  }
+
+  .chat-fab:hover svg {
+    transform: rotate(-8deg) scale(1.08);
+  }
+
+  .bottom-navigation-item:hover svg {
+    transform: translateY(-2px) scale(1.08);
+  }
+
+  .gradient-button:not(:disabled):hover,
+  .install-now-button:not(:disabled):hover,
+  .low-protection-button:not(:disabled):hover {
+    background-position: 100% 50% !important;
+  }
+
+  .chat-suggestions button:hover {
+    transform: translateY(-2px);
+    border-color: #8ddfd1;
+    background: color-mix(in srgb, #e9fbf7 72%, var(--background));
+    color: var(--foreground);
+    box-shadow: 0 6px 14px rgb(33 105 93 / 8%);
+  }
+
+  .appearance-segmented button:hover {
+    background: color-mix(in srgb, var(--card) 72%, transparent);
+    color: var(--foreground);
+  }
+
+  .table-actions button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 12px rgb(27 79 70 / 8%);
+  }
+
+  .prevention-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, #79d8c8 42%, var(--border)) !important;
+    box-shadow: 0 9px 22px rgb(28 85 75 / 8%);
+  }
+
+  .prevention-trigger:hover {
+    background: color-mix(in srgb, var(--muted) 38%, transparent);
+  }
+}
+
+@keyframes control-selected {
+  0% { transform: scale(.96); }
+  62% { transform: scale(1.025); }
+  100% { transform: scale(1); }
+}
+
+@keyframes navigation-pop {
+  0% { transform: translateY(2px) scale(.86); }
+  65% { transform: translateY(-2px) scale(1.12); }
+  100% { transform: translateY(0) scale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
